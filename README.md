@@ -25,9 +25,11 @@ This repository contains MATLAB scripts for preprocessing EEG signals, specifica
 - **preprocess_BCI_online.m**: Implements real-time preprocessing, including bandpass filtering and windowed artifact removal. Designed for BCI applications.
 - **reconstruct_signal_from_cell.m**: Reconstructs a continuous signal from overlapping windows, averaging overlapping regions.
 
+
 ## Third-Party Code
 
-The folder `FastICA_25/` contains code from the [aludnam/MATLAB](https://github.com/aludnam/MATLAB) repository (commit 020b5cb02cc843e09a0ed689589382f18cce5e6d). This code is included for convenience and is not maintained by the authors of this repository. Please check the original repository for updates, license, and usage terms.
+- The folder `FastICA_25/` contains code from the [aludnam/MATLAB](https://github.com/aludnam/MATLAB) repository (commit 020b5cb02cc843e09a0ed689589382f18cce5e6d). This code is included for convenience and is not maintained by the authors of this repository. Please check the original repository for updates, license, and usage terms.
+- The file `sphericalSplineInterpolate.m` contains code by Jason D.R. Farquhar (jdrf@zepler.org), included here for convenience. For license and authorship, refer to the comments and original source in the file.
 
 
 

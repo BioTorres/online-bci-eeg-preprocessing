@@ -1,3 +1,8 @@
+% ----------------------------------------------------------------------------------
+% NOTE: This file contains third-party code, not originally developed for this repository.
+% Based on code by Jason D.R. Farquhar (jdrf@zepler.org), see copyright below.
+% For license and authorship, refer to the comments and original source.
+% ----------------------------------------------------------------------------------
 function [W,Gss,Gds,Hds]=sphericalSplineInterpolate(src,dest,lambda,order,type,tol)
 %interpolate matrix for spherical interpolation
 %
