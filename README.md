@@ -29,6 +29,21 @@ This repository contains MATLAB scripts for preprocessing EEG signals, specifica
 
 The folder `FastICA_25/` contains code from the [aludnam/MATLAB](https://github.com/aludnam/MATLAB) repository (commit 020b5cb02cc843e09a0ed689589382f18cce5e6d). This code is included for convenience and is not maintained by the authors of this repository. Please check the original repository for updates, license, and usage terms.
 
+
+
+## Data Format
+
+By default, this code is designed to work with EEG data files in MATLAB `.mat` format, following the structure described in the article by Cho et al., 2017. The expected data format includes:
+
+- EEG signals as a matrix (channels × samples)
+- Reference channels for artifact removal
+- Channel position information
+- Event markers (e.g., for motor imagery tasks)
+
+The scripts can be adapted to similar datasets by adjusting variable names and structure in `scriptPreprocess.m`.
+
+**Note:** The original data and documentation are not included in this repository, ask vicsas10@gmail.com for further information if needed. Please ensure your data matches the expected format (see Cho et al., 2017) or adapt the code as needed.
+
 ## How to Use
 
 1. Place your EEG data files in the project directory.
