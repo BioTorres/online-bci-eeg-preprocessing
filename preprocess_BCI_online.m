@@ -1,11 +1,12 @@
+
 function cleanEEG = preprocess_BCI_online(eeg, interferencias, pos_electrodos, fs, fc, sVentana)
-%PREPROCESS BCI-Motor Imagery in real time
-% eeg: matriz de canales x muestras con información sobre los canales del eeg a aplicar en el BCI
-% interferencias: matriz de canales de interf x muestras con medidas de fuentes artefactales
-% pos_electrodos: matriz de canales x 3 con posición de electrodos en el espacio tridimensional
-% fs = 512: frecuencia de muestreo de las señales
-% fc = [8, 30]: rango de frecuencias de análisis en el paradigma BCI. Default: ritmo sensorimotor
-% sVentana = 2: tamaño de la ventana de análisis en segundos
+% PREPROCESS BCI-Motor Imagery in real time
+% eeg: channels x samples matrix with EEG channels to be used in the BCI
+% interferencias: channels x samples matrix with artifact source measurements
+% pos_electrodos: channels x 3 matrix with electrode positions in 3D space
+% fs = 512: sampling frequency of the signals
+% fc = [8, 30]: frequency range for BCI analysis. Default: sensorimotor rhythm
+% sVentana = 2: analysis window size in seconds
 
 arguments
     eeg 
@@ -16,67 +17,68 @@ arguments
     sVentana = 2
 end
 
+overlap = longVentana/2; %solapamiento del 50%
 EEG = eeg;
 EInterferencias = interferencias;
 srate = fs;
 
-% Crear el filtro pasobanda
-nyquist = srate / 2; % Frecuencia de Nyquist
+% Create bandpass filter
+nyquist = srate / 2; % Nyquist frequency
 [z,p,k] = butter(4, [1, 45]/nyquist, "bandpass");
 [sos_banda,g_banda] = zp2sos(z,p,k);
 
 if ~isempty(fc)
-    low_cutoff = fc(1);        % Límite inferior del filtro (Hz)
-    high_cutoff = fc(2);      % Límite superior del filtro (Hz)
-    % Crear el filtro pasobanda restrictivo al ancho de banda asociado al paradigma
-    [z,p,k] = butter(4, [low_cutoff, high_cutoff] / nyquist, 'bandpass'); % Filtro de 4º orden
+    low_cutoff = fc(1);        % Lower filter cutoff (Hz)
+    high_cutoff = fc(2);      % Upper filter cutoff (Hz)
+    % Create a bandpass filter restricted to the paradigm's bandwidth
+    [z,p,k] = butter(4, [low_cutoff, high_cutoff] / nyquist, 'bandpass'); % 4th order filter
     [sos_pdigma,g_pdigma] = zp2sos(z,p,k);
 else
     low_cutoff = 1;
     high_cutoff = 45;
 end
 
-% Preparamos ventana para aplicar a la señal: SIMULACIÓN TIEMPO REAL
-longVentana = sVentana * srate; %Ventana de 2 segundos
-overlap = longVentana/2; %solapamiento del 50%
+% Prepare window for real-time signal processing simulation
+longVentana = sVentana * srate; % 2-second window
+overlap = longVentana/2; % 50% overlap
 
-% Creamos celda para incorporar ventanas preprocesadas
+% Create cell array to store preprocessed windows
 [nchannels, totalSamples] = size(EEG);
 cleanEEG = cell(floor((totalSamples - longVentana)/(longVentana - overlap)) + 1, 1);
-% Crear vector de tiempo
-%t = (0:totalSamples - 1) / srate; % Vector de tiempo correspondiente a la señal
+% Create time vector
+%t = (0:totalSamples - 1) / srate; % Time vector for the signal
 
 n = 0;
 for x = 1:(longVentana - overlap):(totalSamples - longVentana + 1)
-    % contador
-    n = n + 1
-    % Selección de la ventana
+    % Counter
+    n = n + 1;
+    % Window selection
     ventana = x : x + longVentana - 1;
     senal = EEG(:, ventana);
 
-    % Selección de vector de tiempo y de frecuencias
+    % Frequency vector selection
     %instante = t(ventana);
     freqs = linspace(0, srate, longVentana + 1);
     freqs = freqs(1:(length(freqs) - 1)/2);
 
-    % Enventanado de señal de interferencias
+    % Windowing of interference signal
     interf = EInterferencias(:,ventana);
 
-    % Filtrado paso-alto del eeg: eliminación de ruido de alta 
+    % High-pass filtering of EEG: removal of high-frequency noise
     senal = filtfilt(sos_banda,g_banda, senal')';
 
-    % Función de eliminación de canales corruptos
+    % Bad channel removal function
     badChannels = detect_bad_channels(senal);
     if ~isempty(badChannels)
-        % Seleccionamos los no-corruptos
+        % Select non-corrupted channels
         goodChannels = setdiff(nchannels,badChannels);
-        senal_sin_Corruptos = senal(goodChannels, :); % Interpola canales corruptos
-        % Calculamos transformación de spline de electrodos --> desde el sistema de referencia
-        % sin los electrodos artefactados a uno nuevo interpolado
+        senal_sin_Corruptos = senal(goodChannels, :); % Interpolate bad channels
+        % Calculate spline transformation of electrodes --> from the reference system
+        % without artifacted electrodes to a new interpolated one
         W = sphericalSplineInterpolate(pos_electrodos(:,goodChannels),pos_electrodos);
-        % W(nCanalesTotal x nCanalesBuenos) * dataBuena(nCanalesBuenos x nMuestras) =
-        % dataTransformada(nCanales x nMuestras)
-        senal = W * senal_sin_Corruptos; % Interpolación
+        % W(nTotalChannels x nGoodChannels) * goodData(nGoodChannels x nSamples) =
+        % transformedData(nChannels x nSamples)
+        senal = W * senal_sin_Corruptos; % Interpolation
     end
 
     % Common Average Reference: tomamos como referencia la media de todos los electrodos
